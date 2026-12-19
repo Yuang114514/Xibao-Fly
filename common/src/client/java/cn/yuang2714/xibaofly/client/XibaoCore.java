@@ -13,22 +13,30 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.Music;
 import net.minecraft.sounds.SoundEvent;
 
-/**
- * Version-independent client setup: config bootstrap, sound registration and the BGM
- * handles. Each version project's {@code ClientModInitializer} calls
- * {@link #initClient()}; this class contains no loader entrypoint of its own.
- */
 public final class XibaoCore {
     public static final String MOD_ID = "xibao-fly";
     public static final Logger LOGGER = LoggerFactory.getLogger("XibaoFly");
     public static Music xibao;
     public static Music beibao;
 
-    private XibaoCore() {
-    }
-
     public static void initClient() {
-        LOGGER.info("initializing xibao-fly");
+        LOGGER.info("""
+                            
+                            __     __           __                         _________ __
+                            \\ \\   / /          / /                        / _______// /
+                             \\ \\ / /          / /                        / /       / /
+                              \\ / /       _  / /                        / /______ / /
+                               / /\\      ( )/ /___   ___ _  ____       / _______// /__   __
+                              / /\\ \\    / // ' __ \\ / __' // __ \\     / /       / // /  / /
+                             / /  \\ \\  / // / /_/ // /_/ // /_/ /    / /       / // /__/ /
+                            /_/    \\_\\/_//_/\\____/ \\__,_/ \\____/    /_/       /_//____/ /
+                                                                                     / /
+                                                                               _____/ /
+                                                                              /______/
+                            
+                            v1.0.1-Fabric
+                            """);
+        
         try {
             FileBasedConfig.write(FileBasedConfig.read());
         } catch (IOException e) {

@@ -43,7 +43,7 @@ public class FileBasedConfig {
     
     public static String get(String key, String def) {
         try {
-            return read().get(key).getAsString();
+            return read().get(key).getAsJsonObject().toString();
         } catch (Exception e) {
             XibaoCore.LOGGER.warn("read config failed.");
             return def;

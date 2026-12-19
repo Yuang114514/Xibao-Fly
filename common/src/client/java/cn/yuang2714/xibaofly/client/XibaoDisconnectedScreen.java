@@ -1,6 +1,9 @@
 package cn.yuang2714.xibaofly.client;
 
+import cn.yuang2714.xibaofly.client.config.ConfigException;
 import cn.yuang2714.xibaofly.client.config.FileBasedConfig;
+import cn.yuang2714.xibaofly.client.config.Stage;
+import cn.yuang2714.xibaofly.client.particle.ParticleManager;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -15,28 +18,28 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 public class XibaoDisconnectedScreen extends DisconnectedScreen {
+    private Stage stage;
     private Identifier background;
     private Music bgm;
     private boolean isMusicPlaying = true;
     private boolean showParticles;
+    
+    private ParticleManager particleManager;
     private Button clearButton, renderParticleButton;
     public XibaoDisconnectedScreen(Screen parent, Component title, DisconnectionDetails details, Component buttonText) {
         super(parent, title, details, buttonText);
-        background = Identifier.fromNamespaceAndPath(
-                "xibao-fly",
-                "textures/backgrounds/" + FileBasedConfig.get("stage", "xibao") + ".png"
-        );
-        bgm = switch (FileBasedConfig.get("stage", "xibao")) {
-            case "beibao" -> XibaoCore.beibao;
-            case "xibao" -> XibaoCore.xibao;
-            default -> throw new NullPointerException("Cannot get BGM!");
-        };
+        stage = Stage.valueOf(FileBasedConfig.get("stage", "xibao"));
+        background = stage.getBackground();
+        bgm = stage.getMusic();
         showParticles = FileBasedConfig.get("particles", "false").equals("true");
     }
     
     @Override
     protected void init() {
         super.init();
+        
+        particleManager = new ParticleManager(width, height, stage);
+        
         addRenderableWidget(Button
                 .builder(
                         Component.translatable("gui.xibao-fly.stop_music"),
@@ -49,7 +52,7 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
                 ).build());
         clearButton = Button
                 .builder(
-                        Component.translatable("gui.xibao-fly.clear", snowsOrFlowers()),
+                        Component.translatable("gui.xibao-fly.clear", stage.getParticleName()),
                         this::clearParticles
                 ).bounds(
                         width / 2 - 100,
@@ -60,7 +63,7 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
         addRenderableWidget(clearButton);
         renderParticleButton = Button
                 .builder(
-                        Component.translatable("gui.xibao-fly.render", snowsOrFlowers()),
+                        Component.translatable("gui.xibao-fly.render", stage.getParticleName()),
                         this::renderOrHideParticles
                 ).bounds(
                         width / 2,
@@ -102,10 +105,10 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
                 height
         );
         
-        //粒子
-        ParticleManager.render(graphics);
-        
         super.extractRenderState(graphics, mouseX, mouseY, a);
+        
+        //粒子
+        particleManager.render(graphics);
     }
     
     @Override
@@ -116,44 +119,13 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
     @Override
     public void tick() {
         super.tick();
-        ParticleManager.tick();
+        particleManager.tick();
     }
     
     @Override
-    public void resize(int width, int height) {
-        super.resize(width, height);
-        if (showParticles) {
-            ParticleManager.clear();
-            initParticles(width, height);
-        }
-    }
-    
-    private static void initParticles(int width, int height) {
-        Identifier[] particleTextures = switch (FileBasedConfig.get("stage", "xibao")) {
-            case "xibao" -> new Identifier[] {
-                    Identifier.fromNamespaceAndPath(XibaoCore.MOD_ID, "textures/particles/red_snow.png"),
-                    Identifier.fromNamespaceAndPath(XibaoCore.MOD_ID, "textures/particles/yellow_snow.png"),
-            };
-            case "beibao" -> new Identifier[] {
-                    Identifier.fromNamespaceAndPath(XibaoCore.MOD_ID, "textures/particles/white_snow.png"),
-            };
-            default -> throw new NullPointerException("Cannot locate Particle!");
-        };
-        ParticleManager.init(width, height, particleTextures);
-    }
-    
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        ParticleManager.onMouseClick((int) event.x(), (int) event.y());
-        return super.mouseClicked(event, doubleClick);
-    }
-    
-    private Component snowsOrFlowers() {
-        return switch (FileBasedConfig.get("stage", "xibao")) {
-            case "xibao" -> Component.translatable("gui.xibao-fly.flowers");
-            case "beibao" -> Component.translatable("gui.xibao-fly.snows");
-            default -> throw new NullPointerException("Failed to get translation key flowers/snows");
-        };
+    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
+        if (!super.mouseClicked(event, doubleClick)) particleManager.onMouseClick((int) event.x(), (int) event.y());
+        return true;
     }
     
     void stopOrPlayMusic(Button btn) {
@@ -167,18 +139,18 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
     }
     
     void clearParticles(Button btn) {
-        ParticleManager.clearParticles();
+        particleManager.clearParticles();
     }
     
     void renderOrHideParticles(Button btn) {
         if (showParticles) {
-            btn.setMessage(Component.translatable("gui.xibao-fly.render", snowsOrFlowers()));
+            btn.setMessage(Component.translatable("gui.xibao-fly.render", stage.getParticleName()));
             showParticles = false;
-            ParticleManager.clear();
+            particleManager.clear();
         } else {
-            btn.setMessage(Component.translatable("gui.xibao-fly.hide", snowsOrFlowers()));
+            btn.setMessage(Component.translatable("gui.xibao-fly.hide", stage.getParticleName()));
             showParticles = true;
-            initParticles(width, height);
+            particleManager = new ParticleManager(width, height, stage);
         }
     }
     
@@ -189,38 +161,26 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
             FileBasedConfig.set("stage", "xibao");
         }
         
-        background = Identifier.fromNamespaceAndPath(
-                "xibao-fly",
-                "textures/backgrounds/" + FileBasedConfig.get("stage", "xibao") + ".png"
-        );
-        bgm = switch (FileBasedConfig.get("stage", "xibao")) {
-            case "beibao" -> XibaoCore.beibao;
-            case "xibao" -> XibaoCore.xibao;
-            default -> throw new NullPointerException("Cannot get BGM!");
-        };
+        stage = stage.opposite();
+        updateStageElements();
         
-        clearButton.setMessage(Component.translatable("gui.xibao-fly.clear", snowsOrFlowers()));
+        clearButton.setMessage(Component.translatable("gui.xibao-fly.clear", stage.getParticleName()));
         renderParticleButton.setMessage(Component.translatable(
                 showParticles ? "gui.xibao-fly.hide" : "gui.xibao-fly.render",
-                snowsOrFlowers()
+                stage.getParticleName()
         ));
         
-        Identifier[] particleTextures = switch (FileBasedConfig.get("stage", "xibao")) {
-            case "xibao" -> new Identifier[] {
-                    Identifier.fromNamespaceAndPath(XibaoCore.MOD_ID, "textures/particles/red_snow.png"),
-                    Identifier.fromNamespaceAndPath(XibaoCore.MOD_ID, "textures/particles/yellow_snow.png"),
-            };
-            case "beibao" -> new Identifier[] {
-                    Identifier.fromNamespaceAndPath(XibaoCore.MOD_ID, "textures/particles/white_snow.png"),
-            };
-            default -> throw new NullPointerException("Cannot locate Particle!");
-        };
-        ParticleManager.changeTexture(particleTextures);
+        particleManager = new ParticleManager(width, height, stage);
+    }
+    
+    private void updateStageElements() {
+        background = stage.getBackground();
+        bgm = stage.getMusic();
     }
     
     @Override
     public void removed() {
-        ParticleManager.clear();
+        particleManager.clear();
         FileBasedConfig.set("particles", String.valueOf(showParticles));
         super.removed();
     }

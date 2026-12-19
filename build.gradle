@@ -1,38 +1,115 @@
+//大肥鱼还是太轮椅了
 plugins {
-	// Minecraft 26.1 and newer are distributed unobfuscated, so the non-remapping
-	// Loom plugin is used everywhere. The version is pinned in gradle.properties.
-	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+    id 'net.fabricmc.fabric-loom' version "1.19-SNAPSHOT" apply(false)
+    id 'maven-publish'
 }
 
-subprojects {
-	version = rootProject.version
+subprojects { Project sub ->
+    // 所有子模块（包括 common 和 26.1、26.2）统一应用 Java 和 Loom 插件
+    apply plugin: 'java'
+    apply plugin: 'net.fabricmc.fabric-loom'
 
-	plugins.withId('java') {
-		java {
-			sourceCompatibility = JavaVersion.VERSION_25
-			targetCompatibility = JavaVersion.VERSION_25
-			withSourcesJar()
-		}
+    // 统一 JDK 版本 (26.x 系列全用 25)
+    java {
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
 
-		tasks.withType(JavaCompile).configureEach {
-			options.release = 25
-		}
+        withSourcesJar()
+    }
+    tasks.withType(JavaCompile).configureEach {
+        it.options.release = 25
+    }
 
-		tasks.named('jar', Jar).configure {
-			from(rootProject.file('LICENSE')) {
-				rename { "${it}_${project.name}" }
-			}
-		}
+    // 统一仓库
+    repositories {
+        mavenCentral()
+    }
 
-		apply plugin: 'maven-publish'
+    // 统一 Loom 环境拆分
+    loom {
+        splitEnvironmentSourceSets()
+        mods {
+            "xibao-fly" {
+                sourceSet sourceSets.client
+            }
+        }
+    }
 
-		publishing {
-			publications {
-				register('mavenJava', MavenPublication) {
-					from components.java
-					artifactId = "xibao-fly-${project.name}"
-				}
-			}
-		}
-	}
+    // 所有模块通用的基础依赖 (common 也要用)
+    dependencies {
+        minecraft "com.mojang:minecraft:${project.minecraft_version}"
+        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    }
+
+    if (sub.name != 'common') {
+        // 1. 版本模块必须依赖 common
+        dependencies {
+            implementation project(':common')
+        }
+
+        // AccessWidener 按版本模块各自声明，common 不参与
+        loom {
+            accessWidenerPath = file("src/client/resources/xibao-fly.accesswidener")
+        }
+
+        sourceSets {
+            client {
+                java {
+                    srcDirs += project(':common').file('src/client/java')
+                }
+                resources {
+                    srcDirs += project(':common').file('src/client/resources')
+                }
+            }
+        }
+
+        // 2. 版本模块的包名、版本号
+        base {
+            archivesName = project(':').archives_base_name
+        }
+        setVersion(project.mod_version)
+
+        // 3. 只有版本模块才处理自己的 fabric.mod.json 并打最终包
+        processClientResources {
+            inputs.property "version", project.version
+            filesMatching("fabric.mod.json") {
+                expand "version": project.version
+            }
+        }
+
+        // 4. 打包 License
+        jar {
+            from("LICENSE") {
+                rename { "${it}_${project.archivesBaseName}" }
+            }
+        }
+
+        // 注册一个名为 copyJarToRoot 的复制任务
+        tasks.register('copyJarToRoot', Copy) {
+            // 从当前子项目的 build/libs 目录复制
+            from(layout.buildDirectory.dir('libs'))
+            // 只复制 .jar 文件，忽略其他可能的中间产物
+            include '*.jar'
+            // 目标路径：根项目的 build/libs
+            into rootProject.layout.buildDirectory.dir('libs')
+        }
+
+        // 关键：当这个子项目的 build 任务执行完毕后，自动执行 copyJarToRoot
+        tasks.named('build') {
+            finalizedBy 'copyJarToRoot'
+        }
+    }
+
+    //common的特殊配置
+    if (sub.name == 'common') {
+        tasks.named("jar") {
+            enabled = false
+        }
+    }
 }
+
+// 禁用根项目打 jar 包，避免生成无用的空包
+//tasks.named("jar") {
+//    enabled = false
+//}
