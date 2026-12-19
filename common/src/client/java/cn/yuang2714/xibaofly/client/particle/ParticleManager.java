@@ -10,8 +10,8 @@ import java.util.Random;
 
 public class ParticleManager {
     private static final Random rng = new Random();
-    private List<AbstractParticle> particles;
-    private boolean stopGenerate = false;
+    private final List<AbstractParticle> particles;
+    private boolean stopGenerate;
     private final int width, height;
     private final Identifier[] textures;
     private final Stage stage;
@@ -21,20 +21,19 @@ public class ParticleManager {
         this.height = height;
         this.textures = stage.getTextures();
         this.stage = stage;
+        stopGenerate = false;
         
         particles = new ArrayList<>();
     }
     
     public void tick() {
-        if (particles == null) return;
-        
         particles.forEach(p -> {
             p.tick(rng);
             if (p.mayStopGenerate()) stopGenerate = true;
         });
         
         //控制雪花的数量
-        if (! stopGenerate) {
+        if (!stopGenerate) {
             particles.add(createParticle(
                     textures[rng.nextInt(0, textures.length)],
                     width,
@@ -44,31 +43,19 @@ public class ParticleManager {
     }
     
     public void onMouseClick(int eventX, int eventY) {
-        if (particles == null) return;
-        
         for (int i = 0; i < 16; i++) {
-            AbstractParticle chosen = createParticle(textures[rng.nextInt(0, textures.length)], width, height);
-            chosen.onMouseClick(eventX, eventY, i, rng);
+            AbstractParticle chosen = createClickingParticle(textures[rng.nextInt(0, textures.length)], width, height, i, eventX, eventY);
             particles.add(chosen);
         }
     }
     
     public void render(GuiGraphicsExtractor graphics) {
-        if (particles == null) return;
-        
         particles.forEach(p -> p.render(graphics));
     }
     
     public void clear() {
-        if (particles != null) particles.clear();
-        particles = null;
-        stopGenerate = false;
-    }
-    
-    public void clearParticles() {
-        if (particles == null) return;
-        
         particles.clear();
+        stopGenerate = false;
     }
     
     public AbstractParticle createParticle(Identifier texture, int width, int height) {
@@ -76,5 +63,18 @@ public class ParticleManager {
             case XIBAO -> new XibaoParticle(texture, rng, width, height);
             case BEIBAO -> new BeibaoParticle(texture, rng, width, height);
         };
+    }
+    
+    public AbstractParticle createClickingParticle(
+            Identifier texture, int width, int height, int creationIndex, int clickedX, int clickedY
+    ) {
+        return switch (stage) {
+            case XIBAO -> new XibaoParticle(texture, width, height, rng, clickedX, clickedY);
+            case BEIBAO -> new BeibaoParticle(texture, width, height, creationIndex, rng, clickedX, clickedY);
+        };
+    }
+    
+    public int particleCount() {
+        return particles.size();
     }
 }

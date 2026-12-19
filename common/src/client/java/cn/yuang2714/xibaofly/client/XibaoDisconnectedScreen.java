@@ -1,6 +1,5 @@
 package cn.yuang2714.xibaofly.client;
 
-import cn.yuang2714.xibaofly.client.config.ConfigException;
 import cn.yuang2714.xibaofly.client.config.FileBasedConfig;
 import cn.yuang2714.xibaofly.client.config.Stage;
 import cn.yuang2714.xibaofly.client.particle.ParticleManager;
@@ -21,14 +20,15 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
     private Stage stage;
     private Identifier background;
     private Music bgm;
-    private boolean isMusicPlaying = true;
-    private boolean showParticles;
+    private boolean isMusicPlaying = true, generatingParticles = false;
+    private int lastMouseX, lastMouseY, lastTickMouseX, lastTickMouseY, tickCounter;
+    private boolean showParticles, isDebugging;
     
     private ParticleManager particleManager;
     private Button clearButton, renderParticleButton;
     public XibaoDisconnectedScreen(Screen parent, Component title, DisconnectionDetails details, Component buttonText) {
         super(parent, title, details, buttonText);
-        stage = Stage.valueOf(FileBasedConfig.get("stage", "xibao"));
+        stage = Stage.valueOf(FileBasedConfig.get("stage", "xibao").toUpperCase());
         background = stage.getBackground();
         bgm = stage.getMusic();
         showParticles = FileBasedConfig.get("particles", "false").equals("true");
@@ -36,8 +36,6 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
     
     @Override
     protected void init() {
-        super.init();
-        
         particleManager = new ParticleManager(width, height, stage);
         
         addRenderableWidget(Button
@@ -63,7 +61,10 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
         addRenderableWidget(clearButton);
         renderParticleButton = Button
                 .builder(
-                        Component.translatable("gui.xibao-fly.render", stage.getParticleName()),
+                        Component.translatable(
+                                showParticles ? "gui.xibao-fly.hide" : "gui.xibao-fly.render",
+                                stage.getParticleName()
+                        ),
                         this::renderOrHideParticles
                 ).bounds(
                         width / 2,
@@ -82,6 +83,8 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
                         100,
                         20
                 ).build());
+        
+        super.init();
     }
     
     @Override
@@ -108,7 +111,29 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
         super.extractRenderState(graphics, mouseX, mouseY, a);
         
         //粒子
-        particleManager.render(graphics);
+        if (showParticles) particleManager.render(graphics);
+        
+        //DEBUG: HUD
+        if (isDebugging) {
+            graphics.text(
+                    font,
+                    String.format(
+                            "tickCounter:%s | stage:%s | isMusicPlaying:%s | generatingParticles:%s | lastMouseX:%s | lastMouseY:%s | lastTickMouseX:%s | lastTickMouseY:%s | particleCount:%s",
+                            tickCounter,
+                            stage,
+                            isMusicPlaying,
+                            generatingParticles,
+                            lastMouseX,
+                            lastMouseY,
+                            lastTickMouseX,
+                            lastTickMouseY,
+                            particleManager.particleCount()
+                    ),
+                    5, 5,
+                    0xFFFFFFFF
+            );
+            graphics.fill(lastTickMouseX, lastTickMouseY, lastMouseX, lastMouseY, 0xFF00FF00);
+        }
     }
     
     @Override
@@ -118,14 +143,47 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
     
     @Override
     public void tick() {
-        super.tick();
-        particleManager.tick();
+        tickCounter++;
+        if (showParticles) particleManager.tick();
+        if (generatingParticles) {
+            if (tickCounter % 5 == 0) {
+                lastTickMouseX = lastMouseX;
+                lastTickMouseY = lastMouseY;
+                particleManager.onMouseClick(lastMouseX, lastMouseY);
+            }
+        }
     }
     
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubleClick) {
-        if (!super.mouseClicked(event, doubleClick)) particleManager.onMouseClick((int) event.x(), (int) event.y());
+        if (event.x() < 10 && event.y() < 10) isDebugging = !isDebugging;
+        
+        if (!super.mouseClicked(event, doubleClick) && showParticles) {
+            particleManager.onMouseClick((int) event.x(), (int) event.y());
+            generatingParticles = true;
+            lastMouseX = (int) event.x();
+            lastMouseY = (int) event.y();
+        }
         return true;
+    }
+    
+    @Override
+    public boolean mouseDragged(@NonNull MouseButtonEvent event, double dx, double dy) {
+        int avgOffset = (Math.abs(lastTickMouseX - lastMouseX) + Math.abs(lastTickMouseY - lastMouseY)) / 2;
+        if (avgOffset > 25) {
+            lastTickMouseX = lastMouseX;
+            lastTickMouseY = lastMouseY;
+            particleManager.onMouseClick((int) event.x(), (int) event.y());
+        }
+        lastMouseX = (int) event.x();
+        lastMouseY = (int) event.y();
+        return super.mouseDragged(event, dx, dy);
+    }
+    
+    @Override
+    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+        generatingParticles = false;
+        return super.mouseReleased(event);
     }
     
     void stopOrPlayMusic(Button btn) {
@@ -139,7 +197,7 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
     }
     
     void clearParticles(Button btn) {
-        particleManager.clearParticles();
+        particleManager.clear();
     }
     
     void renderOrHideParticles(Button btn) {

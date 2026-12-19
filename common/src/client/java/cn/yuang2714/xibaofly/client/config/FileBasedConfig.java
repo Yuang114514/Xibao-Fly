@@ -37,15 +37,15 @@ public class FileBasedConfig {
             current.addProperty(key, value);
             write(current);
         } catch (Exception e) {
-            XibaoCore.LOGGER.warn("write config failed.");
+            XibaoCore.LOGGER.warn("write config failed.", e);
         }
     }
     
     public static String get(String key, String def) {
         try {
-            return read().get(key).getAsJsonObject().toString();
+            return read().get(key).getAsString();
         } catch (Exception e) {
-            XibaoCore.LOGGER.warn("read config failed.");
+            XibaoCore.LOGGER.warn("read config failed.", e);
             return def;
         }
     }
