@@ -8,7 +8,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -87,29 +86,22 @@ public class XibaoDisconnectedScreen extends DisconnectedScreen {
         super.init();
     }
     
-    @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        //Do nothing
-    }
-    
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void renderBeforeSuper(GuiGraphicsExtractor graphics) {
         //背景图片
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
                 background,
-                0,
-                0,
                 0,
                 0,
                 width,
                 height,
-                width,
-                height
+                0f,
+                1f,
+                0f,
+                1f
         );
-        
-        super.extractRenderState(graphics, mouseX, mouseY, a);
-        
+    }
+    
+    public void renderAfterSuper(GuiGraphicsExtractor graphics) {
         //粒子
         if (showParticles) particleManager.render(graphics);
         

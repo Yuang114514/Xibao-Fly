@@ -1,10 +1,9 @@
 package cn.yuang2714.xibaofly.client.particle;
 
-import java.util.Random;
-
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+
+import java.util.Random;
 
 /// 彩带飞翔粒子，抄的 Xibao++
 public class XibaoParticle extends AbstractParticle {
@@ -59,16 +58,15 @@ public class XibaoParticle extends AbstractParticle {
     @Override
     public void render(GuiGraphicsExtractor graphics) {
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 height - y, //倒观
-                0,
-                0,
-                4,
-                4,
-                4,
-                4
+                x + 4,
+                height - y + 4,
+                0f,
+                1f,
+                0f,
+                1f
         );
     }
 }

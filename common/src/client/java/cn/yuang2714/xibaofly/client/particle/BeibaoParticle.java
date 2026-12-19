@@ -1,7 +1,6 @@
 package cn.yuang2714.xibaofly.client.particle;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 import java.util.Random;
@@ -57,16 +56,15 @@ public class BeibaoParticle extends AbstractParticle {
     @Override
     public void render(GuiGraphicsExtractor graphics) {
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
-                0,
-                0,
-                4,
-                4,
-                4,
-                4
+                x + 4,
+                y + 4,
+                0f,
+                1f,
+                0f,
+                1f
         );
     }
 }
