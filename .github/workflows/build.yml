@@ -34,6 +34,5 @@ jobs:
         with:
           name: Artifacts
           path: |
-            26.1/build/libs/*.jar
-            26.2/build/libs/*.jar
+            build/libs/*.jar
             !**/*-sources.jar
