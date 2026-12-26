@@ -18,9 +18,9 @@
 
 ## 安装
 
-### 下载发行版
+### 从Actions下载
 
-在 [Releases 页面](https://github.com/Yuang114514/Xibao-Fly/releases) 下载对应 Minecraft 版本的 JAR 文件。
+每次推送的构建可以在 [Actions 页面](https://github.com/Yuang114514/Xibao-Fly/actions) 下载。
 
 ### 从源码构建
 

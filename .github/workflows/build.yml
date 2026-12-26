@@ -1,5 +1,7 @@
-# Automatically build the project and run any configured tests for every push,
-# submitted pull request, and published release.
+# Automatically build the project and run any configured tests for every push
+# and submitted pull request. This can help catch issues that only occur on
+# certain platforms or Java versions, and provides a first line of defence
+# against bad commits.
 
 name: build
 on:
@@ -9,12 +11,6 @@ on:
   pull_request:
     branches:
       - Fabric
-  release:
-    types:
-      - published
-
-permissions:
-  contents: write
 
 jobs:
   build:
@@ -33,21 +29,21 @@ jobs:
         run: chmod +x ./gradlew
       - name: build
         run: ./gradlew build
-      - name: upload release files
-        if: github.event_name == 'release'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          files=()
-          for file in build/libs/*.jar; do
-            [[ -f "$file" && "$file" != *-sources.jar ]] || continue
-            files+=("$file")
-          done
-
-          if ((${#files[@]} == 0)); then
-            echo "::error::No distributable JAR files found in build/libs"
-            exit 1
-          fi
-
-          gh release upload "$RELEASE_TAG" "${files[@]}"
+      - name: upload 26.1 jar
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/libs/*+mc26.1.jar
+          archive: false
+          if-no-files-found: error
+      - name: upload 26.2 jar
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/libs/*+mc26.2.jar
+          archive: false
+          if-no-files-found: error
+      - name: upload 26.4 jar
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/libs/*+mc26.4.jar
+          archive: false
+          if-no-files-found: error

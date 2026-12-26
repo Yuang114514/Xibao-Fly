@@ -18,9 +18,9 @@
 
 ## Installation
 
-### Download a release
+### Download from Actions
 
-Download the JAR for your Minecraft version from [Releases](https://github.com/Yuang114514/Xibao-Fly/releases).
+Build per push available at [Actions Page](https://github.com/Yuang114514/Xibao-Fly/actions)
 
 ### Build from source
 
