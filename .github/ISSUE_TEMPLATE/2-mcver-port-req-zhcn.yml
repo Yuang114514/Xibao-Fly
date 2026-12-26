@@ -9,7 +9,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        [!WARNING] 
+        > [!WARNING] 
         本模组永远不会官方移植到(Neo)Forge
         本模组永远不会官方移植到低于1.21.4的Minecraft版本
         在提交之前请先检查有无重复提交
