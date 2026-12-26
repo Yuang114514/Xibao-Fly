@@ -9,7 +9,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        [!WARNING] 
+        > [!WARNING] 
         This mod will NEVER be ported to (Neo)Forge
         This mod will NEVER be ported to Minecraft versions before 1.21.4
         Before you submit, check if there is any duplication.
