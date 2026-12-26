@@ -1,0 +1,24 @@
+name: Minecraft Version Porting Request
+description: Requesting for porting this mod to specific Minecraft version
+title: "[MCVER] <Enter target Minecraft version(s) here. Keep the [MCVER] tag.>"
+labels:
+  - enhancement
+assignees:
+  - Yuang114514
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [!WARNING] 
+        This mod will NEVER be ported to (Neo)Forge
+        This mod will NEVER be ported to Minecraft versions before 1.21.4
+        Before you submit, check if there is any duplication.
+
+  - type: textarea
+    attributes:
+      label: Target Minecraft Version(s)
+      description: Enter all Minecraft versions you are asking for
+      placeholder: "*any list format human readable e.g. [26.1, 26.2]*"
+      value: Version
+    validations:
+      required: true
