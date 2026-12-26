@@ -1,0 +1,23 @@
+name: 请求移植到指定 Minecraft 版本
+description: 没有你想要的版本吗？终于有issue了......
+title: "[MCVER] <在这里输入你想移植的MC版本，不要动开头的 [MCVER] 。>"
+labels:
+  - enhancement
+assignees:
+  - Yuang114514
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [!WARNING] 
+        本模组永远不会官方移植到(Neo)Forge
+        本模组永远不会官方移植到低于1.21.4的Minecraft版本
+        在提交之前请先检查有无重复提交
+
+  - type: textarea
+    attributes:
+      label: 请求的MC版本
+      description: 列出你想要的MC版本
+      placeholder: "例如：[26.1, 26.2]"
+    validations:
+      required: true

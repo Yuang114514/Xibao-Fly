@@ -19,6 +19,5 @@ body:
       label: Target Minecraft Version(s)
       description: Enter all Minecraft versions you are asking for
       placeholder: "*any list format human readable e.g. [26.1, 26.2]*"
-      value: Version
     validations:
       required: true
